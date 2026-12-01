@@ -7,7 +7,7 @@ import 'package:kazumi/bean/card/network_img_layer.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-// 视频卡片 - 水平布局
+// 详情页主视觉 - 电影感 Hero 面板
 class BangumiInfoCardV extends StatefulWidget {
   const BangumiInfoCardV({
     super.key,
@@ -27,23 +27,33 @@ class BangumiInfoCardV extends StatefulWidget {
 class _BangumiInfoCardVState extends State<BangumiInfoCardV> {
   int touchedIndex = -1;
 
+  bool get _hasVoteDistribution =>
+      widget.bangumiItem.votesCount.length >= 10 &&
+      widget.bangumiItem.votes > 0;
+
   Widget get voteBarChart {
-    return Flexible(
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 300,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '  评分透视:',
+            '评分分布',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                  fontSize: 11,
+                ),
           ),
-          SizedBox(height: 16),
-          AspectRatio(
-            aspectRatio: 2,
+          const SizedBox(height: 12),
+          Expanded(
             child: BarChart(
-              duration: Duration(milliseconds: 80),
+              duration: const Duration(milliseconds: 80),
               BarChartData(
-                // alignment: BarChartAlignment.spaceEvenly,
                 borderData: FlBorderData(show: false),
-                gridData: FlGridData(show: false),
+                gridData: const FlGridData(show: false),
                 barTouchData: BarTouchData(
                   touchCallback: (FlTouchEvent event, barTouchResponse) {
                     setState(() {
@@ -58,8 +68,7 @@ class _BangumiInfoCardVState extends State<BangumiInfoCardV> {
                     });
                   },
                   touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (_) =>
-                        Theme.of(context).colorScheme.inverseSurface,
+                    getTooltipColor: (_) => colors.inverseSurface,
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
                       var percentage =
                           widget.bangumiItem.votesCount[groupIndex] /
@@ -67,9 +76,7 @@ class _BangumiInfoCardVState extends State<BangumiInfoCardV> {
                               100;
                       return BarTooltipItem(
                         '${percentage.toStringAsFixed(2)}% (${widget.bangumiItem.votesCount[groupIndex]}人)',
-                        TextStyle(
-                            color:
-                                Theme.of(context).colorScheme.onInverseSurface),
+                        TextStyle(color: colors.onInverseSurface),
                       );
                     },
                   ),
@@ -82,25 +89,32 @@ class _BangumiInfoCardVState extends State<BangumiInfoCardV> {
                       BarChartRodData(
                         toY: widget.bangumiItem.votesCount[i].toDouble(),
                         color: touchedIndex == i
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).disabledColor,
-                        width: 20,
-                        borderRadius:
-                            BorderRadius.vertical(top: Radius.circular(5)),
+                            ? colors.secondary
+                            : colors.primary.withValues(alpha: 0.82),
+                        width: 14,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(5),
+                        ),
                       )
                     ],
-                    // showingTooltipIndicators: [0],
                   ),
                 ),
                 titlesData: FlTitlesData(
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 30,
+                      reservedSize: 26,
                       getTitlesWidget: (value, meta) => SideTitleWidget(
                         meta: meta,
-                        space: 10,
-                        child: Text(value.toInt().toString()),
+                        space: 6,
+                        child: Text(
+                          value.toInt().toString(),
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -118,169 +132,247 @@ class _BangumiInfoCardVState extends State<BangumiInfoCardV> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final item = widget.bangumiItem;
+    final title = item.nameCn == '' ? item.name : item.nameCn;
+    final subtitle = item.nameCn != '' && item.name != item.nameCn
+        ? item.name
+        : '';
+    final tagNames = item.metaTags.isNotEmpty
+        ? item.metaTags
+        : item.tags.map((tag) => tag.name).toList(growable: false);
+    final wide = MediaQuery.sizeOf(context).width >=
+        LayoutBreakpoint.compact['width']!;
+
     return Container(
       height: 300,
-      constraints: BoxConstraints(maxWidth: 950),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      constraints: const BoxConstraints(maxWidth: 1320),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            widget.bangumiItem.nameCn == ''
-                ? widget.bangumiItem.name
-                : (widget.bangumiItem.nameCn),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          SizedBox(height: 16),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Flexible(
-                  child: AspectRatio(
-                    aspectRatio: 0.65,
-                    child: LayoutBuilder(builder: (context, boxConstraints) {
-                      final double maxWidth = boxConstraints.maxWidth;
-                      final double maxHeight = boxConstraints.maxHeight;
-                      return Hero(
-                        transitionOnUserGestures: true,
-                        flightShuttleBuilder:
-                            NetworkImgLayer.heroFlightShuttleBuilder,
-                        tag: widget.bangumiItem.id,
-                        child: NetworkImgLayer(
-                          src: widget.bangumiItem.images['large'] ?? '',
-                          width: maxWidth,
-                          height: maxHeight,
-                          fadeInDuration: const Duration(milliseconds: 0),
-                          fadeOutDuration: const Duration(milliseconds: 0),
-                        ),
-                      );
-                    }),
+          // 封面
+          AspectRatio(
+            aspectRatio: 0.68,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: colors.outline.withValues(alpha: 0.5),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 28,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Hero(
+                  transitionOnUserGestures: true,
+                  flightShuttleBuilder:
+                      NetworkImgLayer.heroFlightShuttleBuilder,
+                  tag: item.id,
+                  child: NetworkImgLayer(
+                    src: item.images['large'] ?? '',
+                    width: 204,
+                    height: 300,
+                    fadeInDuration: const Duration(milliseconds: 0),
+                    fadeOutDuration: const Duration(milliseconds: 0),
                   ),
                 ),
-                SizedBox(width: 16),
-                Flexible(
-                  child: Skeletonizer(
-                    enabled: widget.isLoading,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+            ),
+          ),
+          const SizedBox(width: 24),
+          // 信息区
+          Expanded(
+            child: Skeletonizer(
+              enabled: widget.isLoading,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (subtitle.isNotEmpty || widget.isLoading)
+                    Text(
+                      widget.isLoading ? 'LOADING' : subtitle.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.6,
+                        fontSize: 11,
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    widget.isLoading ? '加载中' : title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.6,
+                      height: 1.12,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (tagNames.isNotEmpty || widget.isLoading)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
-                        // Shrink under large system font so the collect button
-                        // stays inside the fixed-height card.
-                        Flexible(
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.topLeft,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '放送开始:',
-                                  ),
-                                  Text(
-                                    widget.bangumiItem.airDate == ''
-                                        ? '2000-11-11' // Skeleton Loader 占位符
-                                        : widget.bangumiItem.airDate,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    widget.showRating
-                                        ? '${widget.bangumiItem.votes} 人评分:'
-                                        : '*** 人评分:',
-                                  ),
-                                  if (widget.isLoading)
-                                    // Skeleton Loader 占位符
-                                    Text(
-                                      '10.0 ********',
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
-                                      ),
-                                    ),
-                                  if (!widget.isLoading)
-                                    Row(
-                                      children: [
-                                        Text(
-                                          widget.showRating
-                                              ? '${widget.bangumiItem.ratingScore}'
-                                              : '***',
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        RatingBarIndicator(
-                                          itemCount: 5,
-                                          rating: widget.showRating
-                                              ? widget.bangumiItem.ratingScore
-                                                      .toDouble() /
-                                                  2
-                                              : 0,
-                                          itemBuilder: (context, index) => Icon(
-                                            Icons.star_rounded,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary,
-                                          ),
-                                          itemSize: 20.0,
-                                        ),
-                                      ],
-                                    ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    'Bangumi Ranked:',
-                                  ),
-                                  Text(
-                                    widget.showRating
-                                        ? '#${widget.bangumiItem.rank}'
-                                        : '***',
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                    ),
-                                  ),
-                                ],
+                        for (final tag
+                            in (widget.isLoading ? ['标签'] : tagNames).take(4))
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: colors.outline.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            child: Text(
+                              tag,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                        ),
-                        SizedBox(
-                          width: 120,
-                          height: 40,
-                          child: CollectButton.extend(
-                            bangumiItem: widget.bangumiItem,
-                          ),
-                        ),
                       ],
                     ),
+                  const Spacer(),
+                  // 数据区:大评分 + 星级 + 元信息
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        widget.isLoading
+                            ? '10.0'
+                            : widget.showRating
+                                ? item.ratingScore.toStringAsFixed(1)
+                                : '***',
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1.2,
+                          height: 1,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            RatingBarIndicator(
+                              itemCount: 5,
+                              rating: widget.showRating && !widget.isLoading
+                                  ? item.ratingScore.toDouble() / 2
+                                  : 0,
+                              itemBuilder: (context, index) => Icon(
+                                Icons.star_rounded,
+                                color: colors.primary,
+                              ),
+                              unratedColor:
+                                  colors.outline.withValues(alpha: 0.6),
+                              itemSize: 16.0,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              widget.isLoading
+                                  ? '**** 人评分'
+                                  : widget.showRating
+                                      ? '${item.votes} 人评分'
+                                      : '*** 人评分',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      if (!widget.isLoading) ...[
+                        if (item.rank > 0 && widget.showRating)
+                          _MetaStat(
+                            label: 'RANK',
+                            value: '#${item.rank}',
+                          ),
+                        if (item.airDate.isNotEmpty)
+                          _MetaStat(
+                            label: '放送开始',
+                            value: item.airDate,
+                          ),
+                      ],
+                    ],
                   ),
-                ),
-                if (widget.showRating &&
-                    MediaQuery.sizeOf(context).width >=
-                        LayoutBreakpoint.compact['width']! &&
-                    !widget.isLoading)
-                  voteBarChart,
-              ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 132,
+                        height: 42,
+                        child: CollectButton.extend(
+                          bangumiItem: item,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // 宽屏:右侧评分分布
+          if (wide &&
+              widget.showRating &&
+              !widget.isLoading &&
+              _hasVoteDistribution) ...[
+            const SizedBox(width: 24),
+            voteBarChart,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaStat extends StatelessWidget {
+  const _MetaStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+              fontSize: 10,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.2,
             ),
           ),
         ],

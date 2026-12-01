@@ -17,16 +17,16 @@ ThemeData oledDarkTheme(ThemeData defaultDarkTheme) {
 /// theme so user font / brightness settings still work.
 ThemeData rexTheme(ThemeData base, Brightness brightness) {
   final isDark = brightness == Brightness.dark;
-  final accent = const Color(0xFFFF7A1A);
-  final accentSoft = const Color(0xFFFFB25A);
-  final background = isDark ? const Color(0xFF0B0C10) : const Color(0xFFF6F1EA);
-  final surface = isDark ? const Color(0xFF14161D) : const Color(0xFFFFFBF6);
+  final accent = const Color(0xFFE86A33);
+  final accentSoft = const Color(0xFFF0A36B);
+  final background = isDark ? const Color(0xFF08090C) : const Color(0xFFF4F1EC);
+  final surface = isDark ? const Color(0xFF101114) : const Color(0xFFFFFCF8);
   final surfaceHigh =
-      isDark ? const Color(0xFF1D2029) : const Color(0xFFFFEFE0);
-  final outline = isDark ? const Color(0xFF2C303B) : const Color(0xFFE7D8C8);
-  final onSurface = isDark ? const Color(0xFFF4F1EA) : const Color(0xFF241A12);
+      isDark ? const Color(0xFF17181C) : const Color(0xFFFFEEE2);
+  final outline = isDark ? const Color(0xFF292B31) : const Color(0xFFE4D8CC);
+  final onSurface = isDark ? const Color(0xFFF2F0EC) : const Color(0xFF211914);
   final onSurfaceVariant =
-      isDark ? const Color(0xFFA7ACB8) : const Color(0xFF746657);
+      isDark ? const Color(0xFF9BA0AA) : const Color(0xFF71665C);
 
   final scheme = base.colorScheme.copyWith(
     brightness: brightness,
@@ -59,21 +59,20 @@ ThemeData rexTheme(ThemeData base, Brightness brightness) {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: outline.withValues(alpha: 0.72)),
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: outline.withValues(alpha: 0.48)),
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      backgroundColor: surface,
-      selectedColor: accent,
+      backgroundColor: Colors.transparent,
+      selectedColor: accent.withValues(alpha: isDark ? 0.18 : 0.14),
       disabledColor: surface,
       secondarySelectedColor: accentSoft,
       labelStyle: TextStyle(color: onSurfaceVariant, fontWeight: FontWeight.w700),
-      secondaryLabelStyle:
-          const TextStyle(color: Colors.black, fontWeight: FontWeight.w800),
-      side: BorderSide(color: outline.withValues(alpha: 0.85)),
+      secondaryLabelStyle: TextStyle(color: accent, fontWeight: FontWeight.w800),
+      side: BorderSide(color: outline.withValues(alpha: 0.68)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
     ),
     navigationBarTheme: base.navigationBarTheme.copyWith(
       backgroundColor: surface,
@@ -97,10 +96,10 @@ ThemeData rexTheme(ThemeData base, Brightness brightness) {
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
-      selectedIconTheme: const IconThemeData(color: Color(0xFFFF7A1A)),
+      selectedIconTheme: IconThemeData(color: accent),
       unselectedIconTheme: IconThemeData(color: onSurfaceVariant),
       selectedLabelTextStyle:
-          const TextStyle(color: Color(0xFFFF7A1A), fontWeight: FontWeight.w800),
+          TextStyle(color: accent, fontWeight: FontWeight.w800),
       unselectedLabelTextStyle:
           TextStyle(color: onSurfaceVariant, fontWeight: FontWeight.w700),
     ),
@@ -120,6 +119,46 @@ ThemeData rexTheme(ThemeData base, Brightness brightness) {
       thumbColor: accent,
       inactiveTrackColor: surfaceHigh,
       overlayColor: accent.withValues(alpha: 0.16),
+    ),
+    tabBarTheme: base.tabBarTheme.copyWith(
+      labelColor: accent,
+      unselectedLabelColor: onSurfaceVariant,
+      indicatorColor: accent,
+      dividerColor: Colors.transparent,
+      labelStyle: const TextStyle(fontWeight: FontWeight.w900),
+      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+    ),
+    searchBarTheme: base.searchBarTheme.copyWith(
+      backgroundColor: WidgetStatePropertyAll(surface),
+      hintStyle: WidgetStatePropertyAll(
+        TextStyle(color: onSurfaceVariant, fontWeight: FontWeight.w600),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        TextStyle(color: onSurface, fontWeight: FontWeight.w700),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: outline.withValues(alpha: 0.75)),
+        ),
+      ),
+    ),
+    dialogTheme: base.dialogTheme.copyWith(
+      backgroundColor: surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+    ),
+    bottomSheetTheme: base.bottomSheetTheme.copyWith(
+      backgroundColor: surface,
+      modalBackgroundColor: surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+    ),
+    listTileTheme: base.listTileTheme.copyWith(
+      textColor: onSurface,
+      iconColor: onSurfaceVariant,
+      selectedColor: accent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     textTheme: base.textTheme.copyWith(
       headlineMedium: base.textTheme.headlineMedium?.copyWith(

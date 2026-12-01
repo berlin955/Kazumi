@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
+
 import 'package:kazumi/bean/card/network_img_layer.dart';
 import 'package:kazumi/modules/bangumi/bangumi_item.dart';
 
@@ -22,7 +23,7 @@ class BangumiCardV extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AspectRatio(
-              aspectRatio: 0.65,
+              aspectRatio: 0.68,
               child: LayoutBuilder(
                 builder: (context, constraints) => Hero(
                   transitionOnUserGestures: true,
@@ -45,39 +46,53 @@ class BangumiCardV extends StatelessWidget {
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                stops: const [0.52, 1],
+                                stops: const [0.46, 1],
                                 colors: [
                                   Colors.transparent,
-                                  Colors.black.withValues(alpha: 0.42),
+                                  Colors.black.withValues(alpha: 0.38),
                                 ],
                               ),
                             ),
                           ),
                         ),
                       ),
-                      Positioned(
-                        left: 8,
-                        top: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.primary.withValues(alpha: 0.92),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Text(
-                            'ANIME',
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.8,
+                      if (bangumiItem.ratingScore > 0)
+                        Positioned(
+                          right: 8,
+                          top: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.48),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.12),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 13,
+                                  color: colors.primary,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  bangumiItem.ratingScore.toStringAsFixed(1),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -102,18 +117,19 @@ class BangumiContent extends StatelessWidget {
 
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+        padding: const EdgeInsets.fromLTRB(11, 9, 11, 11),
         child: LayoutBuilder(builder: (context, constraints) {
-          final style = DefaultTextStyle.of(context).style.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 13.5,
-            height: 1.16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.1,
-          );
+          final colors = Theme.of(context).colorScheme;
+          final titleStyle = DefaultTextStyle.of(context).style.copyWith(
+                color: colors.onSurface,
+                fontSize: 13.5,
+                height: 1.18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.1,
+              );
           final textScaler = ts.clamp(maxScaleFactor: 1.1);
           final painter = TextPainter(
-            text: TextSpan(text: bangumiItem.nameCn, style: style),
+            text: TextSpan(text: bangumiItem.nameCn, style: titleStyle),
             textDirection: Directionality.of(context),
             textScaler: textScaler,
           );
@@ -121,13 +137,30 @@ class BangumiContent extends StatelessWidget {
               .floor()
               .clamp(1, 2);
           painter.dispose();
-          return Text(
-            bangumiItem.nameCn,
-            textAlign: TextAlign.start,
-            style: style,
-            textScaler: textScaler,
-            maxLines: lines,
-            overflow: TextOverflow.ellipsis,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                bangumiItem.nameCn,
+                textAlign: TextAlign.start,
+                style: titleStyle,
+                textScaler: textScaler,
+                maxLines: lines,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (bangumiItem.airDate.isNotEmpty && lines < 2) ...[
+                const SizedBox(height: 5),
+                Text(
+                  bangumiItem.airDate,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ],
+            ],
           );
         }),
       ),
