@@ -2,6 +2,9 @@ import UIKit
 import Flutter
 import AVKit
 import app_links
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -61,8 +64,117 @@ import app_links
                 result(FlutterMethodNotImplemented)
             }
         }
+
+        let liveActivityChannel = FlutterMethodChannel(
+            name: "com.predidit.kazumi/live_activity",
+            binaryMessenger: engineBridge.applicationRegistrar.messenger()
+        )
+        liveActivityChannel.setMethodCallHandler { [weak self] (call: FlutterMethodCall, result: @escaping FlutterResult) in
+            if #available(iOS 16.1, *) {
+                self?.handleLiveActivityCall(call, result: result)
+            } else {
+                result(false)
+            }
+        }
     }
     
+    @available(iOS 16.1, *)
+    private func handleLiveActivityCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        switch call.method {
+        case "startPlaybackActivity":
+            guard let payload = liveActivityPayload(from: call.arguments) else {
+                result(FlutterError(code: "invalid_arguments", message: "Missing playback payload", details: nil))
+                return
+            }
+            startPlaybackActivity(payload, result: result)
+        case "updatePlaybackActivity":
+            guard let payload = liveActivityPayload(from: call.arguments) else {
+                result(FlutterError(code: "invalid_arguments", message: "Missing playback payload", details: nil))
+                return
+            }
+            updatePlaybackActivity(payload, result: result)
+        case "endPlaybackActivity":
+            endPlaybackActivity(result: result)
+        default:
+            result(FlutterMethodNotImplemented)
+        }
+    }
+
+    @available(iOS 16.1, *)
+    private func liveActivityPayload(from arguments: Any?) -> (KazumiPlaybackAttributes, KazumiPlaybackAttributes.ContentState)? {
+        guard let args = arguments as? [String: Any] else { return nil }
+        let attributes = KazumiPlaybackAttributes(
+            animeTitle: args["animeTitle"] as? String ?? "Kazumi",
+            coverUrl: args["coverUrl"] as? String ?? ""
+        )
+        let state = KazumiPlaybackAttributes.ContentState(
+            episodeTitle: args["episodeTitle"] as? String ?? "",
+            isPlaying: args["isPlaying"] as? Bool ?? false,
+            positionSeconds: (args["positionSeconds"] as? NSNumber)?.doubleValue ?? 0,
+            durationSeconds: (args["durationSeconds"] as? NSNumber)?.doubleValue ?? 0,
+            speed: (args["speed"] as? NSNumber)?.doubleValue ?? 1
+        )
+        return (attributes, state)
+    }
+
+    @available(iOS 16.1, *)
+    private func startPlaybackActivity(
+        _ payload: (attributes: KazumiPlaybackAttributes, state: KazumiPlaybackAttributes.ContentState),
+        result: @escaping FlutterResult
+    ) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+            result(false)
+            return
+        }
+
+        if let activity = Activity<KazumiPlaybackAttributes>.activities.first {
+            Task {
+                await activity.update(using: payload.state)
+                result(true)
+            }
+            return
+        }
+
+        do {
+            _ = try Activity<KazumiPlaybackAttributes>.request(
+                attributes: payload.attributes,
+                contentState: payload.state,
+                pushType: nil
+            )
+            result(true)
+        } catch {
+            result(FlutterError(code: "activity_start_failed", message: error.localizedDescription, details: nil))
+        }
+    }
+
+    @available(iOS 16.1, *)
+    private func updatePlaybackActivity(
+        _ payload: (attributes: KazumiPlaybackAttributes, state: KazumiPlaybackAttributes.ContentState),
+        result: @escaping FlutterResult
+    ) {
+        let activities = Activity<KazumiPlaybackAttributes>.activities
+        guard !activities.isEmpty else {
+            result(false)
+            return
+        }
+        Task {
+            for activity in activities {
+                await activity.update(using: payload.state)
+            }
+            result(true)
+        }
+    }
+
+    @available(iOS 16.1, *)
+    private func endPlaybackActivity(result: @escaping FlutterResult) {
+        Task {
+            for activity in Activity<KazumiPlaybackAttributes>.activities {
+                await activity.end(using: activity.contentState, dismissalPolicy: .immediate)
+            }
+            result(nil)
+        }
+    }
+
     // TODO: ADD VLC SUPPORT
     // VLC can be downloaded from iOS App Store, but don't know how to build selectable app lists, while checking if it is installled.
     // VLC supports more video formats than AVPlayer but does not support referer while AVPlayer does
