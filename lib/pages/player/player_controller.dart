@@ -20,6 +20,7 @@ import 'package:kazumi/services/logging/logger.dart';
 import 'package:kazumi/services/shaders/shader_asset_service.dart';
 import 'package:kazumi/pages/download/download_controller.dart';
 import 'package:kazumi/services/player/audio_controller.dart';
+import 'package:kazumi/services/live_activity/playback_live_activity_service.dart';
 import 'package:kazumi/utils/async_session.dart';
 import 'package:kazumi/utils/device.dart';
 
@@ -44,6 +45,9 @@ class PlayerController implements Disposable {
   final PlayerPanelController panel = PlayerPanelController();
   final PlayerScreenshotController screenshots = PlayerScreenshotController();
   final PlayerDebugController debug = PlayerDebugController();
+  final PlaybackLiveActivityService _liveActivity =
+      PlaybackLiveActivityService.instance;
+  Timer? _liveActivityTimer;
 
   late final PlayerDanmakuController danmaku;
   late final PlayerPlaybackController playback = PlayerPlaybackController(
@@ -172,6 +176,34 @@ class PlayerController implements Disposable {
     return _bangumiName.isEmpty ? episode : '$_bangumiName · $episode';
   }
 
+  Future<void> _syncLiveActivity() async {
+    final episodeTitle =
+        _episodeTitle.isNotEmpty ? _episodeTitle : '第 $currentEpisode 集';
+    await _liveActivity.startOrUpdate(
+      animeTitle: _bangumiName.isEmpty ? 'Kazumi' : _bangumiName,
+      episodeTitle: episodeTitle,
+      isPlaying: playback.playerPlaying || playback.playing,
+      position: playback.playerPosition,
+      duration: playback.playerDuration,
+      speed: playback.playerSpeed,
+      coverUrl: coverUrl,
+    );
+  }
+
+  void _startLiveActivityUpdates() {
+    _liveActivityTimer?.cancel();
+    _liveActivityTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (playback.playerPlaying || playback.playing) {
+        unawaited(_syncLiveActivity());
+      }
+    });
+  }
+
+  void _stopLiveActivityUpdates() {
+    _liveActivityTimer?.cancel();
+    _liveActivityTimer = null;
+  }
+
   Future<bool> init(PlaybackInitParams params) async {
     if (_initializations.isClosed) {
       return false;
@@ -285,6 +317,12 @@ class PlayerController implements Disposable {
     playback.loading = false;
 
     coverUrl = params.coverUrl;
+    unawaited(_syncLiveActivity());
+    if (playback.autoPlay) {
+      _startLiveActivityUpdates();
+    } else {
+      _stopLiveActivityUpdates();
+    }
 
     if (syncplay.syncplayController?.isConnected ?? false) {
       if (syncplay.syncplayController!.currentFileName !=
@@ -312,6 +350,7 @@ class PlayerController implements Disposable {
     try {
       updateDanmakuSpeed();
     } catch (_) {}
+    unawaited(_syncLiveActivity());
   }
 
   void updateDanmakuSpeed() {
@@ -339,6 +378,7 @@ class PlayerController implements Disposable {
       seeking.seekBy(offset, enableSync: enableSync);
 
   Future<void> _onSeekCompleted(bool enableSync) async {
+    unawaited(_syncLiveActivity());
     if (syncplay.hasSession) {
       setSyncPlayCurrentPosition();
       if (enableSync) {
@@ -357,6 +397,8 @@ class PlayerController implements Disposable {
       return;
     }
     playback.playing = false;
+    _stopLiveActivityUpdates();
+    unawaited(_syncLiveActivity());
     if (syncplay.hasSession) {
       setSyncPlayCurrentPosition();
       if (enableSync) {
@@ -375,6 +417,8 @@ class PlayerController implements Disposable {
       return;
     }
     playback.playing = true;
+    _startLiveActivityUpdates();
+    unawaited(_syncLiveActivity());
     if (syncplay.hasSession) {
       setSyncPlayCurrentPosition();
       if (enableSync) {
@@ -398,6 +442,8 @@ class PlayerController implements Disposable {
     if (_shutdownFuture != null) {
       return;
     }
+    _stopLiveActivityUpdates();
+    unawaited(_liveActivity.end());
     screenshots.dispose();
     final shutdown = _shutdownResources();
     _shutdownFuture = shutdown;
@@ -444,6 +490,8 @@ class PlayerController implements Disposable {
 
   Future<void> stop() async {
     _initializations.cancel();
+    _stopLiveActivityUpdates();
+    await _liveActivity.end();
     await _releasePlaybackResources();
   }
 
