@@ -132,8 +132,16 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     }
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: borderRadius,
+        border: borderRadius == null
+            ? null
+            : Border.all(
+                color: Theme.of(context)
+                    .colorScheme
+                    .outline
+                    .withValues(alpha: 0.55),
+              ),
       ),
       child: child,
     );
@@ -143,6 +151,7 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     return Scaffold(
       body: _outlet(context),
       bottomNavigationBar: NavigationBar(
+        height: 68,
         destinations: const <Widget>[
           NavigationDestination(
             selectedIcon: Icon(Icons.home),
@@ -172,25 +181,33 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
   }
 
   Widget _sideMenu(BuildContext context, int selectedIndex) {
-    const borderRadius = BorderRadius.only(
-      topLeft: Radius.circular(16),
-      bottomLeft: Radius.circular(16),
-    );
+    const borderRadius = BorderRadius.all(Radius.circular(28));
+    final colors = Theme.of(context).colorScheme;
+    final isDuoWide = MediaQuery.sizeOf(context).width >= 1000;
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Row(
         children: [
           EmbeddedNativeControlArea(
             child: NavigationRail(
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-              groupAlignment: 1,
-              leading: FloatingActionButton(
-                elevation: 0,
-                heroTag: null,
-                onPressed: () => context.pushNamed('/search/'),
-                child: const Icon(Icons.search),
+              backgroundColor: colors.surface,
+              groupAlignment: -0.82,
+              extended: isDuoWide,
+              minWidth: 92,
+              minExtendedWidth: 168,
+              useIndicator: true,
+              leading: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: FloatingActionButton(
+                  elevation: 0,
+                  heroTag: null,
+                  onPressed: () => context.pushNamed('/search/'),
+                  child: const Icon(Icons.search),
+                ),
               ),
-              labelType: NavigationRailLabelType.selected,
+              labelType: isDuoWide
+                  ? NavigationRailLabelType.none
+                  : NavigationRailLabelType.selected,
               destinations: const <NavigationRailDestination>[
                 NavigationRailDestination(
                   selectedIcon: Icon(Icons.home),
@@ -217,7 +234,16 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
               onDestinationSelected: _selectDestination,
             ),
           ),
-          Expanded(child: _outlet(context, borderRadius: borderRadius)),
+          VerticalDivider(
+            width: 1,
+            color: colors.outline.withValues(alpha: 0.45),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: _outlet(context, borderRadius: borderRadius),
+            ),
+          ),
         ],
       ),
     );
