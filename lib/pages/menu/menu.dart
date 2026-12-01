@@ -6,6 +6,7 @@ import 'package:kazumi/bean/widget/embedded_native_control_area.dart';
 import 'package:kazumi/navigation.dart';
 import 'package:kazumi/pages/menu/route_visibility.dart';
 import 'package:kazumi/pages/router.dart';
+import 'package:kazumi/utils/constants.dart';
 
 class ScaffoldMenu extends StatefulWidget {
   const ScaffoldMenu({super.key, required this.location});
@@ -107,9 +108,11 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
             _handleSystemBack(context);
           }
         },
-        child: OrientationBuilder(
-          builder: (context, orientation) {
-            return orientation == Orientation.portrait
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compactWidth =
+                constraints.maxWidth < LayoutBreakpoint.compact['width']!;
+            return compactWidth
                 ? _bottomMenu(context, _selectedIndex)
                 : _sideMenu(context, _selectedIndex);
           },

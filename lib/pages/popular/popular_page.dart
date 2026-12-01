@@ -71,6 +71,7 @@ class _PopularPageState extends State<PopularPage> {
         controller: scrollController,
         slivers: [
           buildSliverAppBar(),
+          buildCategoryStrip(),
           SliverToBoxAdapter(
             child: Observer(
               builder: (_) => AnimatedOpacity(
@@ -123,37 +124,72 @@ class _PopularPageState extends State<PopularPage> {
     );
   }
 
-  Widget contentGrid(List<BangumiItem> bangumiList) {
-    int crossCount = 3;
-    if (MediaQuery.sizeOf(context).width > LayoutBreakpoint.compact['width']!) {
-      crossCount = 5;
-    }
-    if (MediaQuery.sizeOf(context).width > LayoutBreakpoint.medium['width']!) {
-      crossCount = 6;
-    }
-    return SliverPadding(
-      padding: const EdgeInsets.all(8),
-      sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          // 行间距
-          mainAxisSpacing: StyleString.cardSpace - 2,
-          // 列间距
-          crossAxisSpacing: StyleString.cardSpace,
-          // 列数
-          crossAxisCount: crossCount,
-          mainAxisExtent:
-              MediaQuery.of(context).size.width / crossCount / 0.65 +
-                  MediaQuery.textScalerOf(context).scale(32.0),
-        ),
-        delegate: SliverChildBuilderDelegate(
-          (BuildContext context, int index) {
-            return bangumiList.isNotEmpty
-                ? BangumiCardV(bangumiItem: bangumiList[index])
-                : null;
-          },
-          childCount: bangumiList.isNotEmpty ? bangumiList.length : 10,
+  Widget buildCategoryStrip() {
+    final tags = ['', ...defaultAnimeTags];
+    return SliverToBoxAdapter(
+      child: SizedBox(
+        height: 52,
+        child: Observer(
+          builder: (_) => ListView.separated(
+            padding: const EdgeInsets.symmetric(
+              horizontal: StyleString.cardSpace,
+              vertical: 8,
+            ),
+            scrollDirection: Axis.horizontal,
+            itemCount: tags.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final tag = tags[index];
+              final selected = tag == popularController.currentTag;
+              return ChoiceChip(
+                label: Text(tag.isEmpty ? '热门番组' : tag),
+                selected: selected,
+                showCheckmark: false,
+                onSelected: (_) => _selectTag(tag),
+              );
+            },
+          ),
         ),
       ),
+    );
+  }
+
+  Widget contentGrid(List<BangumiItem> bangumiList) {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final contentWidth = constraints.crossAxisExtent;
+        final crossCount = switch (contentWidth) {
+          >= 1280 => 8,
+          >= 1040 => 7,
+          >= 840 => 6,
+          >= 600 => 5,
+          >= 420 => 3,
+          _ => 2,
+        };
+        return SliverPadding(
+          padding: const EdgeInsets.all(8),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              // 行间距
+              mainAxisSpacing: StyleString.cardSpace - 2,
+              // 列间距
+              crossAxisSpacing: StyleString.cardSpace,
+              // 列数
+              crossAxisCount: crossCount,
+              mainAxisExtent: contentWidth / crossCount / 0.65 +
+                  MediaQuery.textScalerOf(context).scale(32.0),
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (BuildContext context, int index) {
+                return bangumiList.isNotEmpty
+                    ? BangumiCardV(bangumiItem: bangumiList[index])
+                    : null;
+              },
+              childCount: bangumiList.isNotEmpty ? bangumiList.length : 10,
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -238,7 +274,7 @@ class _PopularPageState extends State<PopularPage> {
 
   List<Widget> buildActions() {
     return <Widget>[
-      if (MediaQuery.of(context).orientation == Orientation.portrait)
+      if (MediaQuery.sizeOf(context).width < LayoutBreakpoint.compact['width']!)
         IconButton(
           tooltip: '搜索',
           onPressed: () => context.pushNamed('/search/'),
