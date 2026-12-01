@@ -127,8 +127,18 @@ class _PopularPageState extends State<PopularPage> {
   Widget buildCategoryStrip() {
     final tags = ['', ...defaultAnimeTags];
     return SliverToBoxAdapter(
-      child: SizedBox(
-        height: 52,
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+              Colors.transparent,
+            ],
+          ),
+        ),
         child: Observer(
           builder: (_) => ListView.separated(
             padding: const EdgeInsets.symmetric(
@@ -253,6 +263,30 @@ class _PopularPageState extends State<PopularPage> {
                                     fontSize: fontSize,
                                   ),
                                 ),
+                                if (MediaQuery.sizeOf(context).width >=
+                                    LayoutBreakpoint.compact['width']!)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 10),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme.primary,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: const Text(
+                                        'DUO',
+                                        style: TextStyle(
+                                          color: Colors.black,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 const SizedBox(width: 4),
                                 Icon(Icons.keyboard_arrow_down,
                                     size: fontSize, color: theme.iconTheme.color),

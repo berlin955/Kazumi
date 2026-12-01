@@ -143,6 +143,7 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
     return Scaffold(
       body: _outlet(context),
       bottomNavigationBar: NavigationBar(
+        height: 68,
         destinations: const <Widget>[
           NavigationDestination(
             selectedIcon: Icon(Icons.home),
@@ -182,8 +183,10 @@ class _ScaffoldMenu extends State<ScaffoldMenu> with RouteAware {
         children: [
           EmbeddedNativeControlArea(
             child: NavigationRail(
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-              groupAlignment: 1,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              groupAlignment: -0.85,
+              minWidth: 92,
+              useIndicator: true,
               leading: FloatingActionButton(
                 elevation: 0,
                 heroTag: null,

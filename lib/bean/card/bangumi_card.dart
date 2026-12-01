@@ -11,6 +11,7 @@ class BangumiCardV extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Card(
       elevation: 0,
       clipBehavior: Clip.antiAlias,
@@ -27,10 +28,57 @@ class BangumiCardV extends StatelessWidget {
                   transitionOnUserGestures: true,
                   flightShuttleBuilder: NetworkImgLayer.heroFlightShuttleBuilder,
                   tag: bangumiItem.id,
-                  child: NetworkImgLayer(
-                    src: bangumiItem.images['large'] ?? '',
-                    width: constraints.maxWidth,
-                    height: constraints.maxHeight,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned.fill(
+                        child: NetworkImgLayer(
+                          src: bangumiItem.images['large'] ?? '',
+                          width: constraints.maxWidth,
+                          height: constraints.maxHeight,
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                stops: const [0.52, 1],
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.black.withValues(alpha: 0.42),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            'ANIME',
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -54,11 +102,14 @@ class BangumiContent extends StatelessWidget {
 
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(5, 3, 5, 1),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
         child: LayoutBuilder(builder: (context, constraints) {
           final style = DefaultTextStyle.of(context).style.copyWith(
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.3,
+            color: Theme.of(context).colorScheme.onSurface,
+            fontSize: 13.5,
+            height: 1.16,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.1,
           );
           final textScaler = ts.clamp(maxScaleFactor: 1.1);
           final painter = TextPainter(
@@ -68,7 +119,7 @@ class BangumiContent extends StatelessWidget {
           );
           final lines = (constraints.maxHeight / painter.preferredLineHeight)
               .floor()
-              .clamp(1, 3);
+              .clamp(1, 2);
           painter.dispose();
           return Text(
             bangumiItem.nameCn,
